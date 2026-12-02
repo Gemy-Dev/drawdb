@@ -26,7 +26,7 @@ DrawDB is a robust and user-friendly database entity relationship diagram (ERD) 
 ### Local Development
 
 ```bash
-git clone https://github.com/drawdb-io/drawdb
+git clone https://github.com/Gemy-Dev/drawdb
 cd drawdb
 npm install
 npm run dev
@@ -35,7 +35,7 @@ npm run dev
 ### Build
 
 ```bash
-git clone https://github.com/drawdb-io/drawdb
+git clone https://github.com/Gemy-Dev/drawdb
 cd drawdb
 npm install
 npm run build
