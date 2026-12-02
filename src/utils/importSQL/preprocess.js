@@ -63,7 +63,7 @@ export function stripPostgresDumpArtifacts(src) {
     }
 
     if (isDroppedDumpStatement(line)) {
-      droppingRoutine = /^\\s*CREATE\\s+(OR\\s+REPLACE\\s+)?(FUNCTION|PROCEDURE)\\b/i.test(
+      droppingRoutine = /^\s*CREATE\s+(OR\s+REPLACE\s+)?(FUNCTION|PROCEDURE)\b/i.test(
         line,
       );
       routineTag = droppingRoutine ? findDollarQuoteOpen(line) : null;
