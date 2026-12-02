@@ -14,6 +14,7 @@ export function stripPostgresDumpArtifacts(src) {
   const kept = [];
   let dollarTag = null;
   let routineTag = null;
+  let droppingRoutine = false;
   let inCopyData = false;
   let skipping = false;
 
@@ -24,11 +25,29 @@ export function stripPostgresDumpArtifacts(src) {
     }
 
     if (skipping) {
-      if (routineTag) {
-        if (line.includes(routineTag)) routineTag = null;
-        else continue;
+      if (droppingRoutine) {
+        if (routineTag) {
+          if (line.includes(routineTag)) {
+            routineTag = null;
+            droppingRoutine = false;
+            skipping = false;
+          }
+          continue;
+        }
+
+        const openedTag = findDollarQuoteOpen(line);
+        if (openedTag) {
+          routineTag = openedTag;
+          continue;
+        }
+        if (endsStatement(line)) {
+          droppingRoutine = false;
+          skipping = false;
+        }
+        continue;
       }
-      if (!routineTag && endsStatement(line)) skipping = false;
+
+      if (endsStatement(line)) skipping = false;
       continue;
     }
 
@@ -44,8 +63,15 @@ export function stripPostgresDumpArtifacts(src) {
     }
 
     if (isDroppedDumpStatement(line)) {
-      routineTag = findDollarQuoteOpen(line);
-      skipping = !!routineTag || !endsStatement(line);
+      droppingRoutine = /^\\s*CREATE\\s+(OR\\s+REPLACE\\s+)?(FUNCTION|PROCEDURE)\\b/i.test(
+        line,
+      );
+      routineTag = droppingRoutine ? findDollarQuoteOpen(line) : null;
+      skipping = droppingRoutine || !endsStatement(line);
+      if (droppingRoutine && !routineTag && endsStatement(line)) {
+        droppingRoutine = false;
+        skipping = false;
+      }
       continue;
     }
 
