@@ -281,7 +281,8 @@ export function preparePostgresImport(src) {
   const structural = statements.filter(isDiagramStatement);
   return {
     sql: structural.join("\n"),
-    skipped: statements.length - structural.length,
+    skipped:
+      statements.length - structural.length + (cleaned !== src ? 1 : 0),
     total: statements.length,
   };
 }
