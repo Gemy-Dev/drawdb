@@ -28,6 +28,10 @@ import {
 import { isRtl } from "../../../i18n/utils/rtl";
 import { useExtensions } from "../../../context/ExtensionsContext";
 import { importSQL } from "../../../utils/importSQL";
+import {
+  preparePostgresImport,
+  splitPostgresStatements,
+} from "../../../utils/importSQL/preprocess";
 import { fromSchemaQuery } from "../../../utils/importFrom/schemaQuery";
 import { autoArrange } from "../../../utils/autoArrange";
 import { getTableHeight } from "../../../utils/utils";
@@ -131,6 +135,7 @@ export default function Modal({
     const targetDatabase = database === DB.GENERIC ? importDb : database;
 
     let ast = null;
+    let skippedPostgresStatements = 0;
     try {
       if (targetDatabase === DB.ORACLESQL) {
         const oracleParser = new OracleParser();
@@ -139,9 +144,21 @@ export default function Modal({
       } else {
         const parser = new Parser();
 
-        ast = parser.astify(importSource.src, {
-          database: targetDatabase,
-        });
+        if (targetDatabase === DB.POSTGRES) {
+          const prepared = preparePostgresImport(importSource.src);
+          skippedPostgresStatements = prepared.skipped;
+          ast = [];
+          splitPostgresStatements(prepared.sql).forEach((statement) => {
+            const parsed = parser.astify(statement, {
+              database: targetDatabase,
+            });
+            ast.push(...(Array.isArray(parsed) ? parsed : [parsed]));
+          });
+        } else {
+          ast = parser.astify(importSource.src, {
+            database: targetDatabase,
+          });
+        }
       }
     } catch (error) {
       const message = error.location
@@ -166,6 +183,12 @@ export default function Modal({
       );
 
       applyImportedDiagram(diagramData);
+      if (skippedPostgresStatements > 0) {
+        Toast.warning({
+          content: `Skipped ${skippedPostgresStatements} non-structural PostgreSQL statement(s). Tables, columns and relationships were imported.`,
+          duration: 8,
+        });
+      }
     } catch (e) {
       setError({
         type: STATUS.ERROR,
