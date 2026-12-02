@@ -78,7 +78,7 @@ test("drops pg_dump identity and routine statements without dropping DO blocks",
     CREATE TABLE users (id integer);
   `;
   const cleaned = stripPostgresDumpArtifacts(sql);
-  assert.doesNotMatch(cleaned, /ADD GENERATED|CREATE OR REPLACE FUNCTION/);
+  assert.doesNotMatch(cleaned, /ADD GENERATED|CREATE OR REPLACE FUNCTION|\\$fn\\$/);
   assert.match(cleaned, /DO $body\$/);
   assert.match(cleaned, /CREATE TABLE users/);
 });
