@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { DB } from "../../data/constants";
+import { buildSQLFromAST } from "./shared.js";
 import {
   preparePostgresImport,
   splitPostgresStatements,
@@ -99,4 +101,31 @@ test("returns empty/non-string inputs safely", () => {
   assert.equal(stripPostgresDumpArtifacts(""), "");
   assert.equal(stripPostgresDumpArtifacts(null), null);
   assert.equal(preparePostgresImport("").sql, "");
+});
+
+test("serializes PostgreSQL CHECK column and function AST nodes", () => {
+  const check = {
+    type: "binary_expr",
+    operator: ">=",
+    left: {
+      type: "column_ref",
+      column: { expr: { value: "total_cents" } },
+    },
+    right: { type: "number", value: 0 },
+  };
+  assert.equal(buildSQLFromAST(check, DB.POSTGRES), '"total_cents" >= 0');
+
+  const fn = {
+    type: "function",
+    name: { name: [{ value: "length" }] },
+    args: {
+      value: [
+        {
+          type: "column_ref",
+          column: { expr: { value: "name" } },
+        },
+      ],
+    },
+  };
+  assert.equal(buildSQLFromAST(fn, DB.POSTGRES), 'length("name")');
 });
