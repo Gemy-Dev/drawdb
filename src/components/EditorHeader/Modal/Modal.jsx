@@ -146,6 +146,9 @@ export default function Modal({
 
         if (targetDatabase === DB.POSTGRES) {
           const prepared = preparePostgresImport(importSource.src);
+          if (!prepared.sql.trim()) {
+            throw new Error("No diagram-compatible PostgreSQL statements found.");
+          }
           skippedPostgresStatements = prepared.skipped;
           ast = [];
           splitPostgresStatements(prepared.sql).forEach((statement) => {
